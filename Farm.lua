@@ -23,8 +23,8 @@ local window = library:AddWindow("M1887 | Fast Farming | Old Pack & New Pack Far
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
 	background_transparency = 0.1,
 	main_color = Color3.fromRGB(255, 255, 255),
-	min_size = Vector2.new(600, 450),
-	can_resize = true,
+	min_size = Vector2.new(430, 530),
+	can_resize = false,
 })
 
 player.Idled:Connect(function()
