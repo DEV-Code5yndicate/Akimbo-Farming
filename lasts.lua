@@ -10,7 +10,7 @@ local displayName = player.DisplayName
 local virtualUser = game:GetService("VirtualUser")
 local lighting = game:GetService("Lighting")
 
-local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/DEV-Code5yndicate/Graphical-User-Interface/refs/heads/main/Test.lua", true))()
+local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/DEV-Code5yndicate/Graphical-User-Interface/refs/heads/main/imgui-style-patched", true))()
 
 local window = library:AddWindow("NightFall Clan | Private Script", {
 	main_color = Color3.fromRGB(0, 0, 0),
@@ -1220,7 +1220,7 @@ settings2Tab:AddButton("Full Optimizer", function()
     darkenSky()
 end)
 
-local creditsTab = window:AddTab("  Credits  ")
+local infoTab = window:AddTab("  Credits  ")
 infoTab:Show()
 -- [[ DESIGN SETTINGS ]]
 local function createSeparator()
