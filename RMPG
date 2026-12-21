@@ -16,9 +16,9 @@ local window = library:AddWindow("RAMPAGE CLAN | PRIVATE | BY CODE5YNDICATE", {
     title_bar = {Color3.fromRGB(128, 128, 128), Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)},
     title_bar_transparency = 0.2,
     background = {Color3.fromRGB(40, 40, 40), Color3.fromRGB(0, 0, 0), Color3.fromRGB(80, 80, 80)},
-    background_transparency = 0.2,
+    background_transparency = 0.1,
     main_color = Color3.fromRGB(128, 128, 128),
-	min_size = Vector2.new(430, 430),
+	min_size = Vector2.new(430, 340),
 	can_resize = false,
 })
 
@@ -68,14 +68,14 @@ local timeLabel = rebirthTab:AddLabel("0d 0h 0m 0s - Inactive")
 local paceLabel = rebirthTab:AddLabel("Rebirth Pace: /Hour | /Day | /Week")
 local averagePaceLabel = rebirthTab:AddLabel("Average Rebirth Pace: /Hour | /Day | /Week")
 
-paceLabel.TextSize = 19
-averagePaceLabel.TextSize = 19
+paceLabel.TextSize = 18
+averagePaceLabel.TextSize = 18
 
-timeLabel.TextSize = 19
+timeLabel.TextSize = 18
 timeLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
 
 local rebirthsStatsLabel = rebirthTab:AddLabel("Rebirths: "..formatNumber(rebirthsStat.Value).." | Gained: 0")
-rebirthsStatsLabel.TextSize = 19
+rebirthsStatsLabel.TextSize = 18
 
 local lastRebirthTime = tick()
 local lastRebirthValue = rebirthsStat.Value
@@ -312,18 +312,18 @@ local durabilityStat = player:WaitForChild("Durability")
 
 farmTab:AddLabel("Statistics:").TextSize = 20
 local stopwatchLabel = farmTab:AddLabel("0d 0h 0m 0s - Fast Rep Inactive")
-stopwatchLabel.TextSize = 15
+stopwatchLabel.TextSize = 16
 stopwatchLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
 
 local projectedStrengthLabel = farmTab:AddLabel("Strength: /Hour | /Day | /Week")
-projectedStrengthLabel.TextSize = 19
+projectedStrengthLabel.TextSize = 18
 local averageStrengthLabel = farmTab:AddLabel("Average: /Hour | /Day | /Week")
-averageStrengthLabel.TextSize = 19
+averageStrengthLabel.TextSize = 18
 farmTab:AddLabel("")
 local projectedDurabilityLabel = farmTab:AddLabel("Dura: /Hour | /Day | /Week")
-projectedDurabilityLabel.TextSize = 19
+projectedDurabilityLabel.TextSize = 18
 local averageDurabilityLabel = farmTab:AddLabel("Average: /Hour | /Day | /Week")
-averageDurabilityLabel.TextSize = 19
+averageDurabilityLabel.TextSize = 18
 farmTab:AddLabel("")
 
 local strengthLabel = farmTab:AddLabel("Strength: " .. formatNumber(strengthStat.Value) .. " | Gained: 0")
@@ -465,7 +465,7 @@ task.spawn(function()
 end)
 
 farmTab:AddLabel("")
-farmTab:AddLabel("Fast Farm:").TextSize = 20
+farmTab:AddLabel("Fast Farm:").TextSize = 19
 local farmRunning = false
 local repSpeed = 350
 local pingControl = true
@@ -488,7 +488,7 @@ local function getAdaptiveSpeed(ping)
     end
 end
 
-farmTab.AddTextBox(farmTab, "Recommended Speed: 20-40", function(inputText)
+farmTab.AddTextBox(farmTab, "Suggested Speed: 20-40", function(inputText)
     local speedValue = tonumber(inputText)
     if speedValue then
         repSpeed = math.clamp(math.floor(speedValue), 1, 1000)
@@ -533,7 +533,7 @@ end)
 local settingsTab = window:AddTab("Misc")
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
-local devLabel = infoTab:AddLabel("-----Misc1-----")
+local devLabel = settingsTab:AddLabel("-----Misc1-----")
 devLabel.TextSize = 20
 
 -- Rainbow Script for Owner Label
@@ -1019,7 +1019,7 @@ task.spawn(function()
     end
 end)
 
-local autoEggSwitch = settingsTab:AddSwitch("Auto Egg", function(state)
+local autoEggSwitch = settingsTab:AddSwitch("Auto Eat Egg", function(state)
     running1 = state
     if state then
         useEggs()
@@ -1153,7 +1153,7 @@ statPetDropdown:Add("Eclipse Devourer")
 local settings2Tab = window:AddTab("MiscV2")
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
-local devLabel = settings2Tab:AddLabel("Machines")
+local devLabel = settings2Tab:AddLabel("Industrial Machine")
 devLabel.TextSize = 20
 
 -- Rainbow Script for Owner Label
@@ -1166,6 +1166,52 @@ end)
 
 local char = player.Character or player.CharacterAdded:wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
+
+settings2Tab:AddButton("Industrial Bar Lift",function()
+    hrp.CFrame = CFrame.new(-5492.71, 61.06, 4643.64)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddButton("Industrial Squat",function()
+    hrp.CFrame = CFrame.new(-5217.12, 61.06, 5418.08)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddButton("Industrial Bench Press",function()
+    hrp.CFrame = CFrame.new(-5014.72, 117.92, 4467.35)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddButton("Industrial Boulder",function()
+    hrp.CFrame = CFrame.new(-5456.43, 61.06, 5231.54)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2:AddLabel("")
+
+-- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
+local devLabel = settings2Tab:AddLabel("Zero Degrees Machine")
+devLabel.TextSize = 20
+
+-- Rainbow Script for Owner Label
+task.spawn(function()
+    while task.wait() do
+        local hue = tick() % 5 / 5 -- Bilis ng rainbow (5 seconds cycle)
+        devLabel.TextColor3 = Color3.fromHSV(hue, 0.8, 1)
+    end
+end)
 
 settings2Tab:AddButton("Zero Degrees Bar Lift 1",function()
     hrp.CFrame = CFrame.new(-5374.87, 43.50, 10321.76)
