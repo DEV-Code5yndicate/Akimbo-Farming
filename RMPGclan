@@ -1199,7 +1199,7 @@ settings2Tab:AddButton("Industrial Boulder",function()
     VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
 end)
 
-settings2:AddLabel("")
+settings2Tab:AddLabel("")
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
 local devLabel = settings2Tab:AddLabel("Zero Degrees Machine")
