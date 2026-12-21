@@ -271,7 +271,6 @@ rebirthTab:AddLabel("")
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
 local devLabel = rebirthTab:AddLabel("Rebirthing:")
 devLabel.TextSize = 20
-createSeparator()
 
 -- Rainbow Script for Owner Label
 task.spawn(function()
@@ -536,7 +535,6 @@ local settingsTab = window:AddTab("Misc")
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
 local devLabel = infoTab:AddLabel("-----Misc1-----")
 devLabel.TextSize = 20
-createSeparator()
 
 -- Rainbow Script for Owner Label
 task.spawn(function()
@@ -939,7 +937,6 @@ local PlayerData = {
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
 local devLabel = settingsTab:AddLabel("-----Misc2-----")
 devLabel.TextSize = 20
-createSeparator()
 
 -- Rainbow Script for Owner Label
 task.spawn(function()
@@ -1158,7 +1155,6 @@ local settings2Tab = window:AddTab("MiscV2")
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
 local devLabel = settings2Tab:AddLabel("Machines")
 devLabel.TextSize = 20
-createSeparator()
 
 -- Rainbow Script for Owner Label
 task.spawn(function()
@@ -1200,7 +1196,6 @@ settings2Tab:AddLabel("")
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
 local devLabel = settings2Tab:AddLabel("Important Things")
 devLabel.TextSize = 20
-createSeparator()
 
 -- Rainbow Script for Owner Label
 task.spawn(function()
