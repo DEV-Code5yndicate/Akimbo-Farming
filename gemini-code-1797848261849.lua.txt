@@ -1,0 +1,681 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local localPlayer = (typeof(lp) == "table" and lp.player) or Players.LocalPlayer
+local Winter = tabs.boss.Winter
+local Data = Winter.Data
+
+-- Linisin muna kung may lumang VIP UI na nakabukas
+local existingGui = CoreGui:FindFirstChild("WinterBossVIP_UI")
+if existingGui then
+	existingGui:Destroy()
+end
+
+-- ==========================================
+-- 1. SYNCED HELPER FUNCTIONS (UI + LOGIC)
+-- ==========================================
+local uiRefs = {}
+
+local function setStatus(text)
+	Data.Phase = text
+	if Winter.StatusLabel then
+		Winter.StatusLabel.Text = "Status: " .. tostring(text)
+	end
+	if uiRefs.StatusValue then
+		uiRefs.StatusValue.Text = tostring(text)
+	end
+end
+
+local function syncBossTelemetry()
+	local bossText = "None"
+	local hpText = "0 / 0"
+
+	local model = Data.Target
+	if model and model.Parent and model:IsDescendantOf(workspace) then
+		local hp = Winter.getBossHealth(nil, model)
+		local maxHp = Winter.getBossMaxHealth(nil, model)
+		if hp > 0 then
+			bossText = Winter.getBossDisplayName(model)
+			hpText = safeFormatStat(hp) .. " / " .. safeFormatStat(maxHp)
+		end
+	end
+
+	if Winter.BossLabel then
+		Winter.BossLabel.Text = (Winter.BossLabelPrefix or "Boss: ") .. bossText
+	end
+	if Winter.HealthLabel then
+		Winter.HealthLabel.Text = "Health: " .. hpText
+	end
+	if uiRefs.BossValue then
+		uiRefs.BossValue.Text = bossText
+	end
+	if uiRefs.HealthValue then
+		uiRefs.HealthValue.Text = hpText
+	end
+end
+
+local function refreshTargetSummary()
+	local selectedNames = {}
+	for _, bossId in ipairs(Data.BossOrder) do
+		if Data.SelectedBosses[bossId] then
+			table.insert(selectedNames, Data.Bosses[bossId])
+		end
+	end
+
+	local summary
+	if #selectedNames == #Data.BossOrder then
+		summary = "All Bosses (" .. tostring(#selectedNames) .. ")"
+	elseif #selectedNames > 0 then
+		summary = table.concat(selectedNames, ", ")
+	else
+		summary = "None Selected"
+	end
+
+	if Winter.SelectedBossesLabel then
+		Winter.SelectedBossesLabel.Text = "Targeted Bosses: " .. summary
+	end
+	if uiRefs.TargetSummary then
+		uiRefs.TargetSummary.Text = "Targets: " .. summary
+	end
+end
+
+local function setKillBossState(state)
+	local enabled = state == true
+
+	if enabled and tabs.boss.Data and tabs.boss.Data.Running and tabs.boss.AutoFarmSwitch then
+		pcall(function()
+			tabs.boss.AutoFarmSwitch:Set(false)
+		end)
+	end
+
+	Data.Running = enabled
+	Data.Generation += 1
+
+	if uiRefs.UpdateKillToggleVisual then
+		uiRefs.UpdateKillToggleVisual(enabled)
+	end
+
+	if not enabled then
+		Data.Preparation = nil
+		Data.Target = nil
+		Data.TargetBossId = nil
+		setStatus("Disabled")
+		syncBossTelemetry()
+		if tabs.boss.resumeTraining then
+			pcall(tabs.boss.resumeTraining)
+		end
+		return
+	end
+
+	local currentGen = Data.Generation
+	setStatus("Searching...")
+	Winter.refreshChestPrompts(true)
+
+	task.spawn(function()
+		local wasFighting = false
+		while Data.Running and Data.Generation == currentGen do
+			local ok, err = pcall(function()
+				-- 1. Kapag namatay ang boss, collect agad ang chest kung naka-ON
+				local currentTarget = Data.Target
+				if currentTarget then
+					local isDead = (not currentTarget.Parent)
+						or (not currentTarget:IsDescendantOf(workspace))
+						or (Winter.getBossHealth(nil, currentTarget) <= 0)
+
+					if isDead then
+						local killedBossId = Data.TargetBossId or Winter.resolveBossId(currentTarget)
+						Data.Target = nil
+						Data.TargetBossId = nil
+
+						if Data.AutoCollectChest and killedBossId then
+							setStatus("Collecting Chest...")
+							Winter.collectBossChestImmediately(killedBossId)
+						end
+					end
+				end
+
+				-- 2. Hanapin at patayin ang susunod na napiling boss
+				local model, health, maxHealth, hitbox = Winter.findActiveBoss(true)
+				if model then
+					if wasFighting and tabs.boss.needsRetraining and tabs.boss.needsRetraining(Winter) then
+						wasFighting = false
+					end
+					if not wasFighting then
+						if tabs.boss.prepareForBoss and not tabs.boss.prepareForBoss(Winter) then
+							return
+						end
+						wasFighting = true
+						if tabs.boss.pauseTraining then
+							tabs.boss.pauseTraining()
+						end
+					end
+
+					if not Data.Running or Data.Generation ~= currentGen then
+						return
+					end
+					if tabs.boss.needsRetraining and tabs.boss.needsRetraining(Winter) then
+						return
+					end
+
+					if Data.Target ~= model then
+						Data.Target = model
+						Data.TargetBossId = Winter.resolveBossId(model)
+						Data.AttackSequence = nil
+						Data.EvadeUntil = 0
+						Data.DodgeStomps = false
+					end
+
+					local char = localPlayer and localPlayer.Character
+					local hum = char and char:FindFirstChildOfClass("Humanoid")
+					if hum and hum.Health > 0 then
+						setStatus("Fighting " .. Winter.getBossDisplayName(model))
+						tabs.boss.attack(Winter, model, health, maxHealth, hitbox)
+					else
+						setStatus("Waiting for Respawn")
+					end
+				else
+					Data.Target = nil
+					Data.TargetBossId = nil
+
+					if Data.Preparation then
+						Data.Preparation = nil
+						if tabs.boss.resumeTraining then
+							tabs.boss.resumeTraining()
+						end
+					elseif wasFighting then
+						if tabs.boss.resumeTraining then
+							tabs.boss.resumeTraining()
+						end
+					end
+					wasFighting = false
+					setStatus("Waiting for Boss")
+				end
+			end)
+
+			if not ok then
+				warn("[WinterBossVIP] Loop error:", err)
+				setStatus("Error (F9 Console)")
+			end
+
+			task.wait(Data.Target and 0.05 or 0.2)
+		end
+	end)
+end
+
+local function setAutoCollectChestState(state)
+	local enabled = state == true
+	Data.AutoCollectChest = enabled
+	if uiRefs.UpdateChestToggleVisual then
+		uiRefs.UpdateChestToggleVisual(enabled)
+	end
+end
+
+-- ==========================================
+-- 2. BUILD MEDIUM-SIZE VIP UI
+-- ==========================================
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "WinterBossVIP_UI"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = CoreGui
+
+local FULL_SIZE = UDim2.fromOffset(430, 330)
+local MIN_SIZE = UDim2.fromOffset(430, 44)
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = FULL_SIZE
+mainFrame.Position = UDim2.new(0.5, -215, 0.5, -165)
+mainFrame.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+mainFrame.BorderSizePixel = 0
+mainFrame.ClipsDescendants = true
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(92, 196, 255)
+mainStroke.Thickness = 1.5
+mainStroke.Transparency = 0.2
+mainStroke.Parent = mainFrame
+
+-- Header Bar (Draggable + Minimize [-] + Close [X])
+local header = Instance.new("Frame")
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, 44)
+header.BackgroundColor3 = Color3.fromRGB(23, 30, 42)
+header.BorderSizePixel = 0
+header.Parent = mainFrame
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 12)
+headerCorner.Parent = header
+
+local headerCover = Instance.new("Frame")
+headerCover.Size = UDim2.new(1, 0, 0, 12)
+headerCover.Position = UDim2.new(0, 0, 1, -12)
+headerCover.BackgroundColor3 = Color3.fromRGB(23, 30, 42)
+headerCover.BorderSizePixel = 0
+headerCover.Parent = header
+
+local vipBadge = Instance.new("TextLabel")
+vipBadge.Size = UDim2.fromOffset(42, 22)
+vipBadge.Position = UDim2.fromOffset(12, 11)
+vipBadge.BackgroundColor3 = Color3.fromRGB(245, 196, 66)
+vipBadge.TextColor3 = Color3.fromRGB(20, 20, 24)
+vipBadge.Font = Enum.Font.GothamBlack
+vipBadge.TextSize = 11
+vipBadge.Text = "VIP"
+vipBadge.Parent = header
+
+local badgeCorner = Instance.new("UICorner")
+badgeCorner.CornerRadius = UDim.new(0, 6)
+badgeCorner.Parent = vipBadge
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -140, 1, 0)
+titleLabel.Position = UDim2.fromOffset(62, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.TextColor3 = Color3.fromRGB(235, 245, 255)
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 14
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Text = "Winter Boss Killer"
+titleLabel.Parent = header
+
+-- Minimize (-) Button
+local minimizeBtn = Instance.new("TextButton")
+minimizeBtn.Name = "MinimizeButton"
+minimizeBtn.Size = UDim2.fromOffset(28, 28)
+minimizeBtn.Position = UDim2.new(1, -72, 0.5, -14)
+minimizeBtn.BackgroundColor3 = Color3.fromRGB(36, 48, 66)
+minimizeBtn.TextColor3 = Color3.fromRGB(220, 238, 255)
+minimizeBtn.Font = Enum.Font.GothamBold
+minimizeBtn.TextSize = 16
+minimizeBtn.Text = "-"
+minimizeBtn.AutoButtonColor = true
+minimizeBtn.Parent = header
+
+local minCorner = Instance.new("UICorner")
+minCorner.CornerRadius = UDim.new(0, 7)
+minCorner.Parent = minimizeBtn
+
+-- Close (X) Button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Name = "CloseButton"
+closeBtn.Size = UDim2.fromOffset(28, 28)
+closeBtn.Position = UDim2.new(1, -38, 0.5, -14)
+closeBtn.BackgroundColor3 = Color3.fromRGB(175, 48, 62)
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 13
+closeBtn.Text = "X"
+closeBtn.AutoButtonColor = true
+closeBtn.Parent = header
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 7)
+closeCorner.Parent = closeBtn
+
+-- Dragging support via Header
+do
+	local dragging = false
+	local dragInput, dragStart, startPos
+
+	header.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = mainFrame.Position
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	header.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input == dragInput then
+			local delta = input.Position - dragStart
+			mainFrame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+-- Body Container
+local bodyFrame = Instance.new("Frame")
+bodyFrame.Name = "BodyFrame"
+bodyFrame.Size = UDim2.new(1, -24, 1, -56)
+bodyFrame.Position = UDim2.fromOffset(12, 50)
+bodyFrame.BackgroundTransparency = 1
+bodyFrame.Parent = mainFrame
+
+local bodyLayout = Instance.new("UIListLayout")
+bodyLayout.Padding = UDim.new(0, 8)
+bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+bodyLayout.Parent = bodyFrame
+
+-- Helper para gumawa ng Toggle Row
+local function createToggleRow(order, labelText, initialState, onChanged)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 42)
+	row.BackgroundColor3 = Color3.fromRGB(24, 31, 44)
+	row.BorderSizePixel = 0
+	row.LayoutOrder = order
+	row.Parent = bodyFrame
+
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 8)
+	rowCorner.Parent = row
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -86, 1, 0)
+	lbl.Position = UDim2.fromOffset(12, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.TextColor3 = Color3.fromRGB(232, 240, 250)
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 13
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Text = labelText
+	lbl.Parent = row
+
+	local pill = Instance.new("TextButton")
+	pill.Size = UDim2.fromOffset(64, 26)
+	pill.Position = UDim2.new(1, -76, 0.5, -13)
+	pill.BorderSizePixel = 0
+	pill.Font = Enum.Font.GothamBold
+	pill.TextSize = 11
+	pill.Parent = row
+
+	local pillCorner = Instance.new("UICorner")
+	pillCorner.CornerRadius = UDim.new(1, 0)
+	pillCorner.Parent = pill
+
+	local currentState = initialState == true
+	local function applyVisual(st)
+		currentState = st == true
+		if currentState then
+			pill.BackgroundColor3 = Color3.fromRGB(46, 196, 126)
+			pill.TextColor3 = Color3.fromRGB(14, 22, 18)
+			pill.Text = "ON"
+		else
+			pill.BackgroundColor3 = Color3.fromRGB(55, 65, 82)
+			pill.TextColor3 = Color3.fromRGB(205, 215, 228)
+			pill.Text = "OFF"
+		end
+	end
+
+	applyVisual(currentState)
+
+	pill.MouseButton1Click:Connect(function()
+		currentState = not currentState
+		applyVisual(currentState)
+		if onChanged then
+			onChanged(currentState)
+		end
+	end)
+
+	return applyVisual
+end
+
+-- Toggle 1: Kill Boss
+uiRefs.UpdateKillToggleVisual = createToggleRow(1, "Kill Boss (Auto Farm)", Data.Running, function(state)
+	setKillBossState(state)
+end)
+
+-- Toggle 2: Auto Collect Chest
+uiRefs.UpdateChestToggleVisual = createToggleRow(2, "Auto Collect Chest", Data.AutoCollectChest, function(state)
+	setAutoCollectChestState(state)
+end)
+
+-- Bosses Dropdown Section
+local dropdownContainer = Instance.new("Frame")
+dropdownContainer.Size = UDim2.new(1, 0, 0, 42)
+dropdownContainer.BackgroundColor3 = Color3.fromRGB(24, 31, 44)
+dropdownContainer.BorderSizePixel = 0
+dropdownContainer.ClipsDescendants = false
+dropdownContainer.ZIndex = 5
+dropdownContainer.LayoutOrder = 3
+dropdownContainer.Parent = bodyFrame
+
+local ddCorner = Instance.new("UICorner")
+ddCorner.CornerRadius = UDim.new(0, 8)
+ddCorner.Parent = dropdownContainer
+
+local ddButton = Instance.new("TextButton")
+ddButton.Size = UDim2.new(1, 0, 1, 0)
+ddButton.BackgroundTransparency = 1
+ddButton.TextColor3 = Color3.fromRGB(232, 240, 250)
+ddButton.Font = Enum.Font.GothamSemibold
+ddButton.TextSize = 13
+ddButton.TextXAlignment = Enum.TextXAlignment.Left
+ddButton.Text = "   Select Winter Bosses  ▾"
+ddButton.ZIndex = 6
+ddButton.Parent = dropdownContainer
+
+local targetSummary = Instance.new("TextLabel")
+targetSummary.Size = UDim2.new(1, -185, 1, 0)
+targetSummary.Position = UDim2.fromOffset(175, 0)
+targetSummary.BackgroundTransparency = 1
+targetSummary.TextColor3 = Color3.fromRGB(130, 208, 255)
+targetSummary.Font = Enum.Font.GothamMedium
+targetSummary.TextSize = 11
+targetSummary.TextTruncate = Enum.TextTruncate.AtEnd
+targetSummary.TextXAlignment = Enum.TextXAlignment.Right
+targetSummary.ZIndex = 6
+targetSummary.Parent = dropdownContainer
+uiRefs.TargetSummary = targetSummary
+
+local menuPanel = Instance.new("ScrollingFrame")
+menuPanel.Name = "BossDropdownMenu"
+menuPanel.Size = UDim2.new(1, 0, 0, 146)
+menuPanel.Position = UDim2.new(0, 0, 1, 4)
+menuPanel.BackgroundColor3 = Color3.fromRGB(20, 26, 38)
+menuPanel.BorderSizePixel = 0
+menuPanel.ScrollBarThickness = 4
+menuPanel.CanvasSize = UDim2.new(0, 0, 0, 0)
+menuPanel.AutomaticCanvasSize = Enum.AutomaticSize.Y
+menuPanel.Visible = false
+menuPanel.ZIndex = 20
+menuPanel.Parent = dropdownContainer
+
+local menuCorner = Instance.new("UICorner")
+menuCorner.CornerRadius = UDim.new(0, 8)
+menuCorner.Parent = menuPanel
+
+local menuStroke = Instance.new("UIStroke")
+menuStroke.Color = Color3.fromRGB(92, 196, 255)
+menuStroke.Thickness = 1
+menuStroke.Parent = menuPanel
+
+local menuLayout = Instance.new("UIListLayout")
+menuLayout.Padding = UDim.new(0, 4)
+menuLayout.SortOrder = Enum.SortOrder.LayoutOrder
+menuLayout.Parent = menuPanel
+
+local menuPad = Instance.new("UIPadding")
+menuPad.PaddingTop = UDim.new(0, 6)
+menuPad.PaddingBottom = UDim.new(0, 6)
+menuPad.PaddingLeft = UDim.new(0, 6)
+menuPad.PaddingRight = UDim.new(0, 6)
+menuPad.Parent = menuPanel
+
+local bossOptionButtons = {}
+
+local function refreshBossOptionVisuals()
+	for bossId, optBtn in pairs(bossOptionButtons) do
+		local isSelected = Data.SelectedBosses[bossId] == true
+		optBtn.BackgroundColor3 = isSelected and Color3.fromRGB(34, 66, 94) or Color3.fromRGB(30, 38, 52)
+		optBtn.TextColor3 = isSelected and Color3.fromRGB(165, 228, 255) or Color3.fromRGB(190, 200, 214)
+		optBtn.Text = (isSelected and "[✓] " or "[  ] ") .. Data.Bosses[bossId]
+	end
+	refreshTargetSummary()
+end
+
+-- "All Bosses" quick toggle inside dropdown
+local allBtn = Instance.new("TextButton")
+allBtn.Size = UDim2.new(1, 0, 0, 28)
+allBtn.BackgroundColor3 = Color3.fromRGB(42, 56, 78)
+allBtn.TextColor3 = Color3.fromRGB(245, 210, 95)
+allBtn.Font = Enum.Font.GothamBold
+allBtn.TextSize = 12
+allBtn.Text = "Toggle All Bosses"
+allBtn.LayoutOrder = 0
+allBtn.ZIndex = 21
+allBtn.Parent = menuPanel
+
+local allCorner = Instance.new("UICorner")
+allCorner.CornerRadius = UDim.new(0, 6)
+allCorner.Parent = allBtn
+
+allBtn.MouseButton1Click:Connect(function()
+	local allCurrentlySelected = true
+	for _, bossId in ipairs(Data.BossOrder) do
+		if not Data.SelectedBosses[bossId] then
+			allCurrentlySelected = false
+			break
+		end
+	end
+	for _, bossId in ipairs(Data.BossOrder) do
+		Data.SelectedBosses[bossId] = not allCurrentlySelected
+	end
+	refreshBossOptionVisuals()
+end)
+
+-- Populate Winter Bosses from Data.BossOrder
+for idx, bossId in ipairs(Data.BossOrder) do
+	local displayName = Data.Bosses[bossId]
+	local optBtn = Instance.new("TextButton")
+	optBtn.Size = UDim2.new(1, 0, 0, 28)
+	optBtn.Font = Enum.Font.GothamSemibold
+	optBtn.TextSize = 12
+	optBtn.TextXAlignment = Enum.TextXAlignment.Left
+	optBtn.LayoutOrder = idx
+	optBtn.ZIndex = 21
+	optBtn.Parent = menuPanel
+
+	local optCorner = Instance.new("UICorner")
+	optCorner.CornerRadius = UDim.new(0, 6)
+	optCorner.Parent = optBtn
+
+	optBtn.MouseButton1Click:Connect(function()
+		Data.SelectedBosses[bossId] = not Data.SelectedBosses[bossId]
+		refreshBossOptionVisuals()
+	end)
+
+	bossOptionButtons[bossId] = optBtn
+end
+
+refreshBossOptionVisuals()
+
+ddButton.MouseButton1Click:Connect(function()
+	menuPanel.Visible = not menuPanel.Visible
+	ddButton.Text = menuPanel.Visible and "   Select Winter Bosses  ▴" or "   Select Winter Bosses  ▾"
+end)
+
+-- Status & Boss Telemetry Card
+local statusCard = Instance.new("Frame")
+statusCard.Size = UDim2.new(1, 0, 0, 86)
+statusCard.BackgroundColor3 = Color3.fromRGB(21, 27, 38)
+statusCard.BorderSizePixel = 0
+statusCard.LayoutOrder = 4
+statusCard.Parent = bodyFrame
+
+local statusCorner = Instance.new("UICorner")
+statusCorner.CornerRadius = UDim.new(0, 8)
+statusCorner.Parent = statusCard
+
+local statusValue = Instance.new("TextLabel")
+statusValue.Size = UDim2.new(1, -20, 0, 24)
+statusValue.Position = UDim2.fromOffset(10, 8)
+statusValue.BackgroundTransparency = 1
+statusValue.TextColor3 = Color3.fromRGB(130, 220, 175)
+statusValue.Font = Enum.Font.GothamBold
+statusValue.TextSize = 12
+statusValue.TextXAlignment = Enum.TextXAlignment.Left
+statusValue.Text = "Status: " .. tostring(Data.Phase or "Waiting")
+statusValue.Parent = statusCard
+uiRefs.StatusValue = statusValue
+
+local bossValue = Instance.new("TextLabel")
+bossValue.Size = UDim2.new(1, -20, 0, 22)
+bossValue.Position = UDim2.fromOffset(10, 32)
+bossValue.BackgroundTransparency = 1
+bossValue.TextColor3 = Color3.fromRGB(230, 240, 252)
+bossValue.Font = Enum.Font.GothamSemibold
+bossValue.TextSize = 12
+bossValue.TextXAlignment = Enum.TextXAlignment.Left
+bossValue.Text = "Boss: None"
+bossValue.Parent = statusCard
+uiRefs.BossValue = bossValue
+
+local healthValue = Instance.new("TextLabel")
+healthValue.Size = UDim2.new(1, -20, 0, 22)
+healthValue.Position = UDim2.fromOffset(10, 54)
+healthValue.BackgroundTransparency = 1
+healthValue.TextColor3 = Color3.fromRGB(155, 205, 255)
+healthValue.Font = Enum.Font.GothamMedium
+healthValue.TextSize = 12
+healthValue.TextXAlignment = Enum.TextXAlignment.Left
+healthValue.Text = "Health: 0 / 0"
+healthValue.Parent = statusCard
+uiRefs.HealthValue = healthValue
+
+-- ==========================================
+-- 3. MINIMIZE (-) & CLOSE (X) BEHAVIOR
+-- ==========================================
+local isMinimized = false
+
+minimizeBtn.MouseButton1Click:Connect(function()
+	isMinimized = not isMinimized
+	if isMinimized then
+		menuPanel.Visible = false
+		ddButton.Text = "   Select Winter Bosses  ▾"
+		bodyFrame.Visible = false
+		minimizeBtn.Text = "+"
+		TweenService:Create(mainFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = MIN_SIZE
+		}):Play()
+	else
+		minimizeBtn.Text = "-"
+		local tween = TweenService:Create(mainFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = FULL_SIZE
+		})
+		tween:Play()
+		tween.Completed:Connect(function()
+			if not isMinimized then
+				bodyFrame.Visible = true
+			end
+		end)
+	end
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	setKillBossState(false)
+	screenGui:Destroy()
+end)
+
+-- Live UI refresh loop while UI exists
+task.spawn(function()
+	while screenGui.Parent do
+		syncBossTelemetry()
+		task.wait(0.35)
+	end
+end)
