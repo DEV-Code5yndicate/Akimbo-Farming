@@ -10,11 +10,15 @@ local displayName = player.DisplayName
 local virtualUser = game:GetService("VirtualUser")
 local lighting = game:GetService("Lighting")
 
-local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/GUI-libraries/raw/branch/main/M1887-Paid.lua", true))()
+local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/DEV-Code5yndicate/Graphical-User-Interface/refs/heads/main/RMPG-library", true))()
 
-local window = library:AddWindow("BossKenzou | Paid Version - Old&New Pack Farm", {
-	main_color = Color3.fromRGB(0, 0, 0),
-	min_size = Vector2.new(430, 530),
+local window = library:AddWindow("RAMPAGE CLAN | PRIVATE | BY CODE5YNDICATE", {
+    title_bar = {Color3.fromRGB(128, 128, 128), Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)},
+    title_bar_transparency = 0.2,
+    background = {Color3.fromRGB(40, 40, 40), Color3.fromRGB(0, 0, 0), Color3.fromRGB(80, 80, 80)},
+    background_transparency = 0.2,
+    main_color = Color3.fromRGB(128, 128, 128),
+	min_size = Vector2.new(430, 430),
 	can_resize = false,
 })
 
@@ -41,7 +45,7 @@ local function deleteAds()
 end
 deleteAds()
 
-local rebirthTab = window:AddTab("   Fast Rebirth  ")
+local rebirthTab = window:AddTab("Fast Rebirth")
 
 local function formatNumber(num)
     if num >= 1e15 then return string.format("%.2fQa", num/1e15) end
@@ -64,14 +68,14 @@ local timeLabel = rebirthTab:AddLabel("0d 0h 0m 0s - Inactive")
 local paceLabel = rebirthTab:AddLabel("Rebirth Pace: /Hour | /Day | /Week")
 local averagePaceLabel = rebirthTab:AddLabel("Average Rebirth Pace: /Hour | /Day | /Week")
 
-paceLabel.TextSize = 15
-averagePaceLabel.TextSize = 15
+paceLabel.TextSize = 19
+averagePaceLabel.TextSize = 19
 
-timeLabel.TextSize = 15
+timeLabel.TextSize = 19
 timeLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
 
 local rebirthsStatsLabel = rebirthTab:AddLabel("Rebirths: "..formatNumber(rebirthsStat.Value).." | Gained: 0")
-rebirthsStatsLabel.TextSize = 15
+rebirthsStatsLabel.TextSize = 19
 
 local lastRebirthTime = tick()
 local lastRebirthValue = rebirthsStat.Value
@@ -290,7 +294,7 @@ task.spawn(function()
     end
 end)
 
-local farmTab = window:AddTab("   Fast Farm  ")
+local farmTab = window:AddTab("Fast Farm")
 
 local strengthStat = leaderstats:WaitForChild("Strength")
 local durabilityStat = player:WaitForChild("Durability")
@@ -301,14 +305,14 @@ stopwatchLabel.TextSize = 15
 stopwatchLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
 
 local projectedStrengthLabel = farmTab:AddLabel("Strength: /Hour | /Day | /Week")
-projectedStrengthLabel.TextSize = 15
+projectedStrengthLabel.TextSize = 19
 local averageStrengthLabel = farmTab:AddLabel("Average: /Hour | /Day | /Week")
-averageStrengthLabel.TextSize = 15
+averageStrengthLabel.TextSize = 19
 farmTab:AddLabel("")
 local projectedDurabilityLabel = farmTab:AddLabel("Dura: /Hour | /Day | /Week")
-projectedDurabilityLabel.TextSize = 15
+projectedDurabilityLabel.TextSize = 19
 local averageDurabilityLabel = farmTab:AddLabel("Average: /Hour | /Day | /Week")
-averageDurabilityLabel.TextSize = 15
+averageDurabilityLabel.TextSize = 19
 farmTab:AddLabel("")
 
 local strengthLabel = farmTab:AddLabel("Strength: " .. formatNumber(strengthStat.Value) .. " | Gained: 0")
@@ -515,7 +519,7 @@ farmTab.AddSwitch(farmTab, "Fast Rep", function(isEnabled)
     end
 end)
 
-local settingsTab = window:AddTab("     Misc     ")
+local settingsTab = window:AddTab("Misc")
 
 settingsTab:AddLabel("------Misc 1------").TextSize = 27
 
@@ -1471,18 +1475,18 @@ settings2Tab:AddButton("Full Optimizer", function()
     darkenSky()
 end)
 
-local infoTab = window:AddTab("  Credits  ")
+local infoTab = window:AddTab("Credits")
 infoTab:Show()
 -- [[ DESIGN SETTINGS ]]
 local function createSeparator()
     infoTab:AddLabel("━━━━━━━━━━━━━━━━━━━━━━━━━━")
 end
 
-infoTab:AddLabel("Salamat sa Paggamit nito, KUMAG").TextSize = 20
+infoTab:AddLabel("ONLY RMPG CLAN CAN ACCESS THIS SCRIPT").TextSize = 18
 createSeparator()
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
-local devLabel = infoTab:AddLabel("Owner: BossKenzou")
+local devLabel = infoTab:AddLabel("Owner: Code5yndicate")
 devLabel.TextSize = 20
 createSeparator()
 
@@ -1494,31 +1498,9 @@ task.spawn(function()
     end
 end)
 
-infoTab:AddLabel("TikTok: Kenzouu Warfreakkk!").TextSize = 15
-createSeparator()
-
--- [[ TIKTOK SECTION ]]
-infoTab:AddLabel("MY OFFICIAL TIKTOK ACCOUNT")
-local tiktokBtn = infoTab:AddButton("COPY TIKTOK LINK", function()
-    local link = "https://www.tiktok.com/@officialkenzouu"
-    
-    if setclipboard then
-        setclipboard(link)
-        -- Fancy Notification
-        game.StarterGui:SetCore("SendNotification", {
-            Title = "Link Copied!";
-            Text = "Pa Follow na rin ako sa Tiktok.";
-            Icon = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=79956122844756"; -- Success Icon
-            Duration = 5;
-        })
-    else
-        game:GetService("TestService"):Message("Clipboard not supported.")
-    end
-end)
-
 -- [[ FOOTER SECTION - THE "ON TOP" ANIMATION ]]
-local wLabel = infoTab:AddLabel("BossKenzou Paid Version")
-wLabel.TextSize = 10
+local wLabel = infoTab:AddLabel("🔥 RMPG ON TOP 🔥")
+wLabel.TextSize = 17
 wLabel.Font = Enum.Font.Arcade
 
 -- Pulse & Rainbow Animation for the Footer
