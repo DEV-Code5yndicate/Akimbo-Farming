@@ -1469,7 +1469,26 @@ end)
 
 -- [[ FOOTER SECTION - THE "ON TOP" ANIMATION ]]
 local wLabel = infoTab:AddLabel("🔥 RMPG ON TOP 🔥")
-wLabel.TextSize = 17
+wLabel.TextSize = 18
+wLabel.Font = Enum.Font.Arcade
+
+-- Pulse & Rainbow Animation for the Footer
+task.spawn(function()
+    local baseSize = 35
+    while task.wait(0.05) do
+        -- Rainbow effect
+        local hue = tick() % 3 / 3
+        wLabel.TextColor3 = Color3.fromHSV(hue, 1, 1)
+        
+        -- Pulsing effect (Lalaki at liliit ng konti)
+        local pulse = math.sin(tick() * 5) * 3
+        wLabel.TextSize = baseSize + pulse
+    end
+end)
+
+-- [[ FOOTER SECTION - THE "ON TOP" ANIMATION ]]
+local wLabel = infoTab:AddLabel("🔥 2020 - 2026 🔥")
+wLabel.TextSize = 18
 wLabel.Font = Enum.Font.Arcade
 
 -- Pulse & Rainbow Animation for the Footer
