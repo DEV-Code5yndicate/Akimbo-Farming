@@ -4,39 +4,42 @@ local whitelistURL = "https://codeberg.org/PRUEBACUENTAZEUS/RMPG-WhiteList/raw/b
 local whitelist = {}
 
 local function isPlayerValid()
+    if not LocalPlayer then
+        return false
+    end
     if type(LocalPlayer.Name) ~= "string" then
         return false
     end
-    if LocalPlayer.UserId <= 0 then
+    if type(LocalPlayer.UserId) ~= "number" or LocalPlayer.UserId <= 0 then
         return false
     end
     return true
 end
 
--- Fetch whitelist
+-- Fetch whitelist with detailed error reporting
 local function fetchWhitelist()
-    local fetchResult = {
-        pcall(function()
-            return game:HttpGet(whitelistURL)
-        end)
-    }
+    local ok, response = pcall(function()
+        return game:HttpGet(whitelistURL, true)
+    end)
 
-    if not fetchResult[1] then
+    if not ok or type(response) ~= "string" or response == "" then
+        warn("[Whitelist] HttpGet failed:", response)
         return false, "WHITELIST_FETCH_FAILED"
     end
 
-    local whitelistData = fetchResult[2]
-    local loadResult = {
-        pcall(function()
-            return loadstring(whitelistData)()
-        end)
-    }
-
-    if not loadResult[1] or type(loadResult[2]) ~= "table" then
+    local loader, compileErr = loadstring(response)
+    if not loader then
+        warn("[Whitelist] loadstring compile error:", compileErr)
         return false, "INVALID_WHITELIST_DATA"
     end
 
-    whitelist = loadResult[2]
+    local runOk, data = pcall(loader)
+    if not runOk or type(data) ~= "table" then
+        warn("[Whitelist] Whitelist execution failed or did not return a table:", data)
+        return false, "INVALID_WHITELIST_DATA"
+    end
+
+    whitelist = data
     return true
 end
 
@@ -65,7 +68,7 @@ local function isWhitelisted()
 end
 
 if not isWhitelisted() then
-    LocalPlayer:Kick("SELL MO MUNA LAHAT NG PETS MO TAPOS MAGAGAMIT MO NA HAHAHA")
+    LocalPlayer:Kick("SELL MO MUNA LAHAT NG PETS MO TAPOS MAGAGAMIT MO NA HAHAHA!")
     return
 end
 
@@ -99,7 +102,7 @@ local window = library:AddWindow("RAMPAGE CLAN | PRIVATE | BY CODE5YNDICATE", {
     background = {Color3.fromRGB(40, 40, 40), Color3.fromRGB(0, 0, 0), Color3.fromRGB(80, 80, 80)},
     background_transparency = 0.1,
     main_color = Color3.fromRGB(128, 128, 128),
-	min_size = Vector2.new(430, 325),
+	min_size = Vector2.new(430, 320),
 	can_resize = false,
 })
 
