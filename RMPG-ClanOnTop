@@ -14,9 +14,9 @@ local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/DEV-C
 
 local window = library:AddWindow("RAMPAGE CLAN | PRIVATE | BY CODE5YNDICATE", {
     title_bar = {Color3.fromRGB(128, 128, 128), Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)},
-    title_bar_transparency = 0.2,
+    title_bar_transparency = 0.1,
     background = {Color3.fromRGB(40, 40, 40), Color3.fromRGB(0, 0, 0), Color3.fromRGB(80, 80, 80)},
-    background_transparency = 0.1,
+    background_transparency = 0.0,
     main_color = Color3.fromRGB(128, 128, 128),
 	min_size = Vector2.new(430, 320),
 	can_resize = false,
@@ -1436,7 +1436,7 @@ infoTab:AddLabel("HELLO! WELCOME TO RAMPAGE CLAN").TextSize = 18
 createSeparator()
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
-local devLabel = infoTab:AddLabel("Founder: Code5yndicate")
+local devLabel = infoTab:AddLabel("Founder: CodeSyndicate")
 devLabel.TextSize = 20
 
 -- Rainbow Script for Owner Label
@@ -1448,7 +1448,7 @@ task.spawn(function()
 end)
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
-local devLabel = infoTab:AddLabel("Rampage Leader: Jerald")
+local devLabel = infoTab:AddLabel("Rampage Leader: Rampage_Kio")
 devLabel.TextSize = 20
 createSeparator()
 
@@ -1479,9 +1479,11 @@ local tiktokBtn = infoTab:AddButton("📋 COPY TIKTOK LINK", function()
     end
 end)
 
+infoTab:AddLabel("")
+
 -- [[ FOOTER SECTION - THE "ON TOP" ANIMATION ]]
 local wLabel = infoTab:AddLabel("🔥 RMPG ON TOP 🔥")
-wLabel.TextSize = 18
+wLabel.TextSize = 21
 wLabel.Font = Enum.Font.Creepster
 
 -- Pulse & Rainbow Animation for the Footer
@@ -1500,7 +1502,7 @@ end)
 
 -- [[ FOOTER SECTION - THE "ON TOP" ANIMATION ]]
 local wLabel = infoTab:AddLabel("🔥 2020 - 2026 🔥")
-wLabel.TextSize = 18
+wLabel.TextSize = 21
 wLabel.Font = Enum.Font.Creepster
 
 -- Pulse & Rainbow Animation for the Footer
